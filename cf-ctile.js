@@ -3,7 +3,7 @@
  * Copyright (C) 2025 Sectigo Limited.
  */
 
-const SNIPPET_NAME = "CF-CTile";
+const SNIPPET_NAME = "CF_CTile";
 const TILE_SIZE = 256;
 const ZONE_ID = "THE_ZONE_ID";  // Replace with your Cloudflare Zone ID.
 const API_TOKEN = "THE_API_TOKEN";  // Replace with your Cloudflare API Token (with "Cache Purge" permissions for the Zone).
