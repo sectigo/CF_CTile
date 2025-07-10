@@ -22,11 +22,19 @@ For get-sth requests, CF_CTile instructs Cloudflare to cache the response for 60
 
 ### Caching configuration
 
-To ensure that "partial" tiles (i.e., get-entries responses containing less than 256 entries) are not cached for too long, it is necessary to change `Caching -> Configuration -> Browser Cache TTL` in the Cloudflare account from the default setting (4 hours) to `Respect Existing Headers`.
+To ensure that "partial" tiles (i.e., get-entries responses containing less than the 256 entries requested by CF_CTile) are not cached for too long:
+
+- Change `Caching -> Configuration -> Browser Cache TTL` in your Cloudflare account from the default setting (4 hours) to `Respect Existing Headers`.
+- [Create an API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) that has the Cache Purge permission.
 
 ### Creating the Snippet
 
-Click `Rules -> Snippets -> Create Snippet`. Paste the contents of [cf-ctile.js](cf-ctile.js). Click `Deploy`, selecting `All incoming requests` as the Snippet Rule.
+- Click `Rules -> Snippets -> Create Snippet`.
+- In the Snippet editor:
+  - Paste the contents of [cf-ctile.js](cf-ctile.js).
+  - Replace `THE_ZONE_ID` with your Cloudflare Zone ID.
+  - Replace `THE_API_TOKEN` with your Cache Purge API token.
+- Click `Deploy`, selecting `All incoming requests` as the Snippet Rule.
 
 ## Log server requirements
 
