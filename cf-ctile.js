@@ -72,6 +72,11 @@ export default {
         ageInSeconds = parseInt((Date.now() - Date.parse(lastModified)) / 1000);
       }
 
+      // Output the tile's cache status, so that the Cache Performance data in the Cloudflare dashboard is meaningful.
+      if (cacheStatus != "") {
+        response.headers.set("CF-Cache-Status", cacheStatus);
+      }
+
       // --- Workaround for rare caching misbehaviour (Cloudflare bug?) ---
       // If the tile is partial and has been cached for too long, purge it from the cache and return an error response.
       if ((jsonData.entries.length !== TILE_SIZE) && (cacheStatus === "HIT") && (ageInSeconds > 120)) {
@@ -93,8 +98,7 @@ export default {
       // --- End of workaround ---
 
       // Record cached tile metadata in a response header.
-      response.headers.set(SNIPPET_NAME, "age=" + ageInSeconds.toString() + ",cache=" + cacheStatus.toLowerCase()
-                                       + ",size=" + jsonData.entries.length.toString() + ",start=" + tileStart.toString());
+      response.headers.set(SNIPPET_NAME, "age=" + ageInSeconds.toString() + ",size=" + jsonData.entries.length.toString() + ",start=" + tileStart.toString());
 
       // Return the generated response.
       return response;
