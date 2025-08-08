@@ -63,8 +63,14 @@ export default {
         }
 
         // Parse the (full or partial) tile's entries, and generate a response containing the first zero or more of the requested entries.
-        const jsonData = await tileResponse.json();
-        const response = Response.json( { "entries": jsonData.entries.slice(start - tileStart, end - tileStart + 1) } );
+        // In case of JSON parsing error (malformed or truncated response from origin?), purge the tile from the cache and return an error response.
+        let jsonData, response;
+        try {
+          jsonData = await tileResponse.json();
+          response = Response.json( { "entries": jsonData.entries.slice(start - tileStart, end - tileStart + 1) } );
+        } catch (e) {
+          return purgeByCacheTag(cacheTag);
+        }
 
         // Determine the age of the tile and its cache status.
         const lastModified = tileResponse.headers.get("Last-Modified"), cacheStatus = tileResponse.headers.get("CF-Cache-Status") ?? "";
@@ -81,20 +87,7 @@ export default {
         // --- Workaround for rare caching misbehaviour (Cloudflare bug?) ---
         // If the tile is partial and has been cached for too long, purge it from the cache and return an error response.
         if ((jsonData.entries.length !== TILE_SIZE) && (cacheStatus === "HIT") && (ageInSeconds > 120)) {
-          const purgeRequest = new Request("https://api.cloudflare.com/client/v4/zones/" + ZONE_ID + "/purge_cache", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + API_TOKEN, "Content-Type": "application/json" },
-            body: JSON.stringify({ "tags": [ cacheTag ] }),
-          });
-          const purgeResponse = await fetch(purgeRequest);
-          if (purgeResponse.ok) {
-            return new Response("Purged unexpectedly stale partial tile.\n", {
-              status: 409,
-              headers: { "Cache-Control": "no-cache, max-age=0" },
-            });
-          } else {
-            return purgeResponse;
-          }
+          return purgeByCacheTag(cacheTag);
         }
         // --- End of workaround ---
 
@@ -117,3 +110,20 @@ export default {
     }
   },
 };
+
+async function purgeByCacheTag(cacheTag) {
+  const purgeRequest = new Request("https://api.cloudflare.com/client/v4/zones/" + ZONE_ID + "/purge_cache", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + API_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ "tags": [ cacheTag ] }),
+  });
+  const purgeResponse = await fetch(purgeRequest);
+  if (purgeResponse.ok) {
+    return new Response("Purged unexpectedly stale partial tile.\n", {
+      status: 409,
+      headers: { "Cache-Control": "no-cache, max-age=0" },
+    });
+  } else {
+    return purgeResponse;
+  }
+}
